@@ -1,10 +1,10 @@
 D-Bus for Phorepoc (dbus-symbian) -- licence notice and source offer
 
 This package contains D-Bus libraries built for Phorepoc OS, from unmodified upstream sources plus the changes in the Phorepoc repository. The libraries and their licences:
-  - D-Bus 1.16.2, dbus-glib 0.114: AFL-2.1 or GPL-2.0-or-later (Phorepoc uses the AFL-2.1 option) (LICENSES/dbus-COPYING.txt)
+  - D-Bus 1.16.2, dbus-glib 0.114: AFL-2.1 or GPL-2.0-or-later (Phorepoc uses the GPL-2.0-or-later option) (LICENSES/dbus-COPYING.txt)
 All licence texts are installed with this package in \resource\dbus-symbian\licences\ (NOTICE says which file covers what). Phorepoc's own files (recipes, platform code,
 overlays) are BSD-2-Clause. Each library is a separate DLL: you can replace it with your own build (modified or not) of the same library; the DLLs are linked from
-archives the build leaves (see recipes/build.sh).
+archives the build leaves (see recipes/prebuild.sh).
 
 Corresponding source, available to anyone who has this package, for at least three years after the release you installed it from:
 

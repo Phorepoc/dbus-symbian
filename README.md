@@ -1,16 +1,88 @@
 # dbus-symbian
 
-libdbus 1.16.2 (`phedbus.dll`) and dbus-glib 0.114 (`phedbusglib.dll`) for Phorepoc (x32). libdbus is built from its meson source lists with a hand-written config; the unix-socket
-transport is replaced by the TCP transport (`tcp:host=127.0.0.1`, ANONYMOUS authentication: Open C has no unix sockets and no peer credentials). `os/src/phedbus/phedbus_posix.c`
-supplies the few POSIX calls Open C lacks (socketpair over loopback TCP, pwrite, environ; fork/exec answer ENOSYS). 
-**Session bus: `phedbusd.exe`** = dbus-daemon 1.16.2 (`bus/*.c` of the pinned tarball, unmodified) as one executable on libdbus internals + expat (`recipes/build_dbusd_x32.sh`). Config `os/data/dbus/session.conf` (installed to `resource\dbus\`): TCP on `127.0.0.1:5371`, ANONYMOUS authentication, open policy; this is the address libdbus uses when `DBUS_SESSION_BUS_ADDRESS` is not set, so unmodified clients find the bus. Run it with `phedbusd --config-file=<path>\session.conf --nofork --nopidfile`; the installing package starts it from a start-up list (after the comms stack: ESOCK must be up) or a client starts it on demand (`phebustest` does, with `posix_spawn`). Services are not activated by the bus (activation needs fork/exec).
-Tests: `phebustest` (two processes: name ownership, method call, signal) and `phedbustest`; `phehildondesktoptest` in hildon-ui uses the bus.
-Test (older): `phedbustest` (libdbus's own in-process transport and the TCP transport, method call + signal).
-Requires: glib-symbian (build time: the glib headers/objects in the shared volume).
+D-Bus for [Phorepoc OS](https://github.com/Phorepoc): the message bus that GTK and Hildon programs use to talk to each other. It is a package for the 32-bit and the 64-bit PC and is not part of any Phorepoc OS image.
 
-Nothing here is in an OS image; it is a Catalogue download (SIS with licences and the source offer). Recipes are BSD-2-Clause, the libraries LGPL (see NOTICE).
-Build: `REPO=<Symbian-ReverseEngineered checkout> bash recipes/build.sh [steps]` (Git Bash, Docker up). The four repositories sit side by side and share one docker
-volume (`VOL`, default hildon-wk) as the build tree and `$REPO/.phorepoc-x86-build/hildon/` as the archive directory; the sibling repositories are mounted read-only at
-/glib /gtk /dbus in every container. Plan and findings: `docs/phorepoc/hildon-port.md` in Symbian-ReverseEngineered.
+| Part | Version | File |
+|---|---|---|
+| libdbus | 1.16.2 | `phedbus.dll` |
+| dbus-glib | 0.114 | `phedbusglib.dll` |
+| the session bus, dbus-daemon | 1.16.2 | `phedbusd.exe` |
+| a command line client | | `phebuscall.exe` |
 
-Dependency graph:  glib-symbian  <-  gtk-symbian  <-  hildon-ui  ->  dbus-symbian  ->  glib-symbian
+The upstream sources are downloaded at the versions in `recipes/pins.sh`, checked against their SHA-256, and are not copied into this repository.
+
+## Using it
+
+- The session bus listens on `tcp:host=127.0.0.1,port=5371`. libdbus uses this address when `DBUS_SESSION_BUS_ADDRESS` is not set, so programs find the bus without any setting. The transport is TCP on the loopback address, with ANONYMOUS authentication.
+- Start the bus with `phedbusd --config-file=<drive>:\resource\dbus\session.conf --nofork --nopidfile`, after the network of the system is up.
+- The bus starts a program when somebody calls a name that nobody owns. The program needs a `.service` file in `\resource\dbus\services\`, with the program in its `Exec` line.
+- `phebuscall DEST PATH INTERFACE METHOD [TYPE:VALUE ...]` calls a method, as `dbus-send` does.
+
+## Building
+
+The build runs in a container of the [toolchain](https://github.com/Phorepoc/toolchain), `ghcr.io/phorepoc/web`. The host needs Docker and `phe` from the [pdk](https://github.com/Phorepoc/pdk). Architectures are `x32` (the 32-bit PC) and `x64` (the 64-bit PC); a build tree is for one of them.
+
+1. Clone the repositories next to each other:
+
+   ```sh
+   for r in pdk core cxxrt glib-symbian gtk-symbian dbus-symbian; do
+     git clone https://github.com/Phorepoc/$r
+   done
+   ```
+
+2. Say what is built, and in which container:
+
+   ```sh
+   export PHOREPOC_IMAGE=ghcr.io/phorepoc/web PHOREPOC_ARCH=x32
+   PHOREPOC_ADAPTATIONS=
+   for r in cxxrt glib-symbian gtk-symbian dbus-symbian; do
+     PHOREPOC_ADAPTATIONS=$PHOREPOC_ADAPTATIONS${PHOREPOC_ADAPTATIONS:+:}$PWD/$r
+   done
+   export PHOREPOC_ADAPTATIONS
+   . dbus-symbian/package.conf
+   ```
+
+3. Get the source of the platform, and generate its headers:
+
+   ```sh
+   phe source fetch
+   phe source export -a
+   phe source mbg -a
+   ```
+
+4. Build the archives, then the components, then the package:
+
+   ```sh
+   phe image recipe prebuild
+   phe component resources $COMPONENTS_x32
+   phe component build -arch x32 $COMPONENTS_x32
+   phe image recipe sis
+   ```
+
+The package is `build/sis/dbus-symbian-x32.sis`. For the 64-bit PC, use `x64` in steps 2 and 4. gtk-symbian is needed for the build only: the daemon contains its expat.
+
+## Testing
+
+The test programs are components as well. They write their results to the system log:
+
+| Program | What it tests |
+|---|---|
+| `phedbustest` | a method call and a signal over the TCP transport and the transport inside a process |
+| `phebustest` | two programs on the session bus: names, a method call, a signal, and a program that the bus starts |
+
+## Installing and updating
+
+Install the package of [glib-symbian](https://github.com/Phorepoc/glib-symbian) first. Then open the `.sis` file in File Manager, or install the package from the Catalogue. A newer version is installed over the old one.
+
+## Folders
+
+| Folder | What |
+|---|---|
+| `os/src/` | the DLLs, their `.def` files and the programs |
+| `os/data/dbus/` | the configuration of the bus and the `.service` file of the test |
+| `recipes/` | versions, download, build, package |
+| `registry/` | the components for the build tools |
+
+## Licence
+
+Phorepoc's files are BSD-2-Clause ([LICENSE](LICENSE)). D-Bus and dbus-glib are offered under AFL-2.1 or GPL-2.0-or-later, and Phorepoc uses them under GPL-2.0-or-later. [NOTICE](NOTICE) names every part, [LICENSES](LICENSES) has the texts, and [SOURCE-OFFER.txt](SOURCE-OFFER.txt) says where the source of a package is. Every library is a DLL of its own that can be replaced.

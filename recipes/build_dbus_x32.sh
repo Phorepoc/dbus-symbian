@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Copyright The Phorepoc Authors
 # SPDX-License-Identifier: BSD-2-Clause
-# build_dbus_x32.sh -- IN phorepoc-x86 (volume at /wk, repo :ro at /repo, this repo at /h): libdbus 1.16.2 (the client library plus the utility sources the daemon shares) for x32 over Open C, from the
+# build_dbus_x32.sh -- in the build container: libdbus 1.16.2 (the client library plus the utility sources the daemon shares) for x32 over Open C, from the
 # pinned tarball. The release is Meson-only: there is no configure, so the source lists are those of dbus/meson.build (unix branch, no systemd / selinux / launchd / epoll / traditional activation)
 # and config.h is written here from what Open C provides. Transport on this system: TCP on the loopback (Open C has no unix domain sockets); authentication without peer credentials.
 # Out: /wk/dbus-x32/*.o, /wk/out/libphedbus.a, /wk/dbus-x32/errors.txt, /wk/dbus-x32/undefined.txt (symbols the objects need that Open C / their own objects do not define)
@@ -58,8 +58,9 @@ cat > $O/config.h <<EOC
 #define HAVE_DECL_MSG_NOSIGNAL 0
 #define HAVE_DECL_LOG_PERROR 0
 EOC
+VOIDP=4; [ "${ARCH:-x32}" = x64 ] && VOIDP=8
 sed -e "s/@DBUS_INT64_TYPE@/long long/; s/@DBUS_INT64_MODIFIER@/ll/; s/@DBUS_INT64_CONSTANT@/val##LL/; s/@DBUS_UINT64_CONSTANT@/val##ULL/; s/@DBUS_INT32_TYPE@/int/; s/@DBUS_INT16_TYPE@/short/" \
-    -e "s/@DBUS_SIZEOF_VOID_P@/4/; s/@DBUS_MAJOR_VERSION@/$MAJ/g; s/@DBUS_MINOR_VERSION@/$MIN/g; s/@DBUS_MICRO_VERSION@/$MIC/g; s/@DBUS_VERSION@/$DBUS_VER/g" $S/dbus/dbus-arch-deps.h.in > $O/dbus/dbus-arch-deps.h
+    -e "s/@DBUS_SIZEOF_VOID_P@/$VOIDP/; s/@DBUS_MAJOR_VERSION@/$MAJ/g; s/@DBUS_MINOR_VERSION@/$MIN/g; s/@DBUS_MICRO_VERSION@/$MIC/g; s/@DBUS_VERSION@/$DBUS_VER/g" $S/dbus/dbus-arch-deps.h.in > $O/dbus/dbus-arch-deps.h
 LIB="dbus-address dbus-auth dbus-bus dbus-connection dbus-credentials dbus-errors dbus-keyring dbus-marshal-byteswap dbus-marshal-header dbus-marshal-recursive dbus-marshal-validate dbus-message dbus-misc dbus-nonce dbus-object-tree dbus-pending-call dbus-resources dbus-server-debug-pipe dbus-server-socket dbus-server dbus-sha dbus-signature dbus-syntax dbus-threads dbus-timeout dbus-transport-socket dbus-transport dbus-watch dbus-uuidgen dbus-server-unix"
 SHARED="dbus-dataslot dbus-file dbus-hash dbus-internals dbus-list dbus-marshal-basic dbus-memory dbus-mempool dbus-pipe dbus-string dbus-sysdeps dbus-file-unix dbus-pipe-unix dbus-sysdeps-pthread dbus-sysdeps-unix dbus-transport-unix dbus-userdb"
 UTIL="dbus-asv-util dbus-mainloop dbus-message-util dbus-pollable-set-poll dbus-pollable-set dbus-shell dbus-string-util dbus-sysdeps-util dbus-sysdeps-util-unix dbus-userdb-util"

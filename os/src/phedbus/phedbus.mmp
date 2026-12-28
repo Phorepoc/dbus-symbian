@@ -12,5 +12,7 @@ OS_LAYER_LIBC_SYSTEMINCLUDE
 SOURCEPATH		.
 SOURCE			phedbus_dll.c
 SOURCE			phedbus_random.cpp
+SOURCEPATH		../pheglib
+SOURCE			phe_rt.cpp
 LIBRARY			euser.lib libc.lib libm.lib libpthread.lib
 SMPSAFE

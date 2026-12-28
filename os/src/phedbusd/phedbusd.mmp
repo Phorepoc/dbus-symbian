@@ -14,5 +14,10 @@ SOURCE			phedbusd.cpp
 SOURCE			phedbusd_proc.cpp
 SOURCEPATH		../phedbus
 SOURCE			phedbus_random.cpp
+SOURCEPATH		../pheglib
+SOURCE			phe_rt.cpp
+SOURCEPATH		../phenew
+SOURCE			phe_new.cpp
+SOURCEPATH		.
 LIBRARY			euser.lib libc.lib libm.lib libpthread.lib
 SMPSAFE

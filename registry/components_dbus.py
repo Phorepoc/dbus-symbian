@@ -9,7 +9,8 @@ import os
 
 from paths import OS_ROOT
 
-_COMMON = dict(allow_wsd=True, static_ctors=True, rtti=False, defs=["__SOFTFP="])
+# own_entry, own_new: the start-up file that is wholly Phorepoc's and no operator new of the system's, see NOTICE
+_COMMON = dict(own_entry=True, own_new=True, allow_wsd=True, static_ctors=True, rtti=False, defs=["__SOFTFP="])
 _RT = [f"thirdparty/x86/cxxrt/{a}.a" for a in ("libphcompat", "libgcc")]
 _DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "os", "data")
 
@@ -36,3 +37,8 @@ COMPONENTS = {
 # installed, not in a ROM
 for _c in COMPONENTS.values():
     _c.setdefault("sis", True)
+
+# the 64-bit images link cxxrt's x64 archives; ".hildon/..." is the build tree's own architecture
+for _c in COMPONENTS.values():
+    if "x32_archives" in _c:
+        _c["x64_archives"] = [a.replace("thirdparty/x86/", "thirdparty/x64/") for a in _c["x32_archives"]]
